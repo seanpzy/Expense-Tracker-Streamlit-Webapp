@@ -4,6 +4,7 @@ import os
 import csv
 
 COLUMNS = ['Date', 'Note', 'Category', 'Amount']
+CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others']
 
 def get_budget():
     current_month = date.today().strftime('%B %Y')
@@ -55,10 +56,21 @@ def display_metrics():
     except FileNotFoundError:
         return (0, 0, 0)
 
-
+# Returns total spendings for each category
+def category_spendings():
+    try:
+        current_month = date.today().strftime('%B %Y')
+        df = pd.read_csv(f'{current_month}.csv')
+        grouped_df = df.groupby('Category')['Amount'].sum()
+        grouped_df = grouped_df.to_dict()
+        labels = list(grouped_df.keys())
+        data = list(grouped_df.values())
+        return (labels, data)
+    except FileNotFoundError:
+        return [0] * len(CATEGORIES)
 
 if __name__ == '__main__':
-    add_expense('27 October', 'Lunch', 'Food', '6.90')
+    category_spendings()
     
 
 

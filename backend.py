@@ -5,6 +5,31 @@ import csv
 
 COLUMNS = ['Date', 'Note', 'Category', 'Amount']
 
+def get_budget():
+    current_month = date.today().strftime('%B %Y')
+    
+    # creates file if it does not exist
+    if not os.path.exists(f'{current_month} Budget.txt'):
+        with open(f'{current_month} Budget.txt', 'w') as f1:
+            pass
+        return 0.0
+            
+    # reads an existing budget file
+    with open(f'{current_month} Budget.txt', 'r') as f1:
+        content = f1.read()
+        if content == '':
+            return 0.0
+
+        else:
+            return float(content)
+
+def change_budget(new_budget):
+    current_month = date.today().strftime('%B %Y')
+    with open(f'{current_month} Budget.txt', 'w') as f1:
+        f1.write(new_budget)
+
+    return
+
 def add_expense(transaction_date, note, category, amount):
     current_month = date.today().strftime('%B %Y')
     file_exists = os.path.exists(f'{current_month}.csv')
@@ -17,8 +42,23 @@ def add_expense(transaction_date, note, category, amount):
         csv_file.writerow([transaction_date, note, category, amount])
         # print('succesfully written')
 
+def display_metrics():
+    try:
+        current_month = date.today().strftime('%B %Y')
+        df = pd.read_csv(f'{current_month}.csv')
+        spendings = df['Amount'].sum()
+        grouped_df = df.groupby('Category')['Amount'].sum()
+        top_category = grouped_df.idxmax()
+        remaining_budget = round(float(get_budget()) - float(spendings), 2)
+        return (spendings, top_category, remaining_budget)
+
+    except FileNotFoundError:
+        return (0, 0, 0)
+
+
+
 if __name__ == '__main__':
-    add_expense('27 Oct', 'Lunch', 'Food', '6.90')
+    add_expense('27 October', 'Lunch', 'Food', '6.90')
     
 
 

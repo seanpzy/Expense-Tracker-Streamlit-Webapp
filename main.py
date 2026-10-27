@@ -22,15 +22,25 @@ spent = 200
 st.progress(spent / total_budget)
 
 # Design Overview, Transactions and Trends tabs
-tab1, tab2, tab3 = st.tabs(['Overview', 'Transactions', 'Trends'])
+overview, transactions, trends = st.tabs(['Overview', 'Transactions', 'Trends'])
 
-with tab1:
-    st.write('Overview')
+with overview:
+    # Display expenses by category in a pie chart under overview tab
+    col4, col5 = st.columns(2)
+    pie_chart = px.pie(names = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Others'], 
+                       values = [100, 50, 25, 200, 23, 67], title = 'By Category')
+    col4.plotly_chart(pie_chart)
 
-with tab2:
+    bar_chart = px.bar(title = 'Daily Spending', x = [25, 26, 27, 28, 29, 30, 31], 
+                       y = [30, 12, 45, 25, 67, 11, 100], 
+                       labels = {'x' : 'Date', 'y' : 'Amount Spent($)'})
+    col5.plotly_chart(bar_chart)
+
+
+with transactions:
     st.write('Transactions')
 
-with tab3:
+with trends:
     st.write('Trends')
 
 
@@ -39,7 +49,7 @@ with tab3:
 st.sidebar.header('Add an expense')
 with st.sidebar.form('Transaction'):
     add_amount = st.text_input('Amount', key = 'amount')
-    selected_category = st.selectbox('Category', ['All', 'Food', 'Transport', 
+    selected_category = st.selectbox('Category', ['Food', 'Transport', 
                                                         'Clothing', 'Bills', 'Shopping', 'Others'], key = 'category')
 
     current_year = date.today().year

@@ -2,19 +2,22 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from datetime import date
-from backend import add_expense
+import backend
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
           'July', 'August', 'September', 'October', 'November', 'December']
 
 # Design the Main Page
 st.title('Monthly Expense Tracker')
+st.subheader(date.today().strftime('%B %Y'))
 
 # Design the Spent this Month, Budget Left and Top Category metrics
 col1, col2, col3 = st.columns(3)
-col1.metric('Amount Spent', '$200', border = True)
-col2.metric('Remaining Budget', '900', border = True)
-col3.metric('Top Category', 'Food', border = True)
+amount_spent, top_category, remaining_budget = backend.display_metrics()
+
+col1.metric('Amount Spent', f'${amount_spent:.2f}', border = True)
+col2.metric('Remaining Budget', f'${remaining_budget:.2f}', border = True)
+col3.metric('Top Category', f'{top_category}', border = True)
 
 # Progress bar: Tracks how much of total budget has been used
 st.subheader('Budget Usage')
@@ -28,8 +31,8 @@ overview, transactions, trends = st.tabs(['Overview', 'Transactions', 'Trends'])
 with overview:
     # Display expenses by category in a pie chart under overview tab
     col4, col5 = st.columns(2)
-    pie_chart = px.pie(names = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Others'], 
-                       values = [100, 50, 25, 200, 23, 67], title = 'By Category')
+    pie_chart = px.pie(names = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others'], 
+                       values = [100, 50, 25, 200, 23, 67, 19], title = 'By Category')
     col4.plotly_chart(pie_chart)
 
     bar_chart = px.bar(title = 'Daily Spending', x = [25, 26, 27, 28, 29, 30, 31], 
@@ -49,12 +52,13 @@ with trends:
 # Design the Sidebar
 st.sidebar.header('Add an expense')
 with st.sidebar.form('Transaction'):
-    add_amount = st.text_input('Amount', key = 'amount')
+    add_amount = st.number_input('Amount', min_value = 0.01, step = 0.01, key = 'amount')
     selected_category = st.selectbox('Category', ['Food', 'Transport', 
-                                                        'Clothing', 'Bills', 'Shopping', 'Others'], key = 'category')
+                                                        'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others'], 
+                                                        key = 'category')
 
     current_year = date.today().year
-    selected_date = st.date_input('Date', min_value = date(current_year -1, 1, 1), 
+    selected_date = st.date_input('Date', min_value = date(current_year, date.today().month, 1), 
                                         max_value = date(current_year, 12, 31), 
                                         value = date.today(), key = 'transaction_date')
 
@@ -65,10 +69,19 @@ with st.sidebar.form('Transaction'):
 # Add an expense
 if add_expense_button:
     formated_date = selected_date.strftime('%d %B')
-    add_expense(formated_date, note, selected_category, add_amount)
+    backend.add_expense(formated_date, note, selected_category, float(add_amount))
+    st.rerun() # refresh the webpage
     # print('Transaction successfully added')
+
+# Change budget
+st.sidebar.header('Monthly Budget')
+current_budget = backend.get_budget()
+new_budget = st.sidebar.text_input('', value = f'{current_budget}', key = 'new_budget')
+if new_budget:
+    backend.change_budget(new_budget)
     
 
+# Filter by month or year
 st.sidebar.header('Filters')
 st.sidebar.selectbox('Month', tuple(month for month in MONTHS), key = 'month')
 

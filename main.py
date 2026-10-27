@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from datetime import date
+from backend import add_expense
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
           'July', 'August', 'September', 'October', 'November', 'December']
@@ -55,12 +56,17 @@ with st.sidebar.form('Transaction'):
     current_year = date.today().year
     selected_date = st.date_input('Date', min_value = date(current_year -1, 1, 1), 
                                         max_value = date(current_year, 12, 31), 
-                                        value = date.today(), key = 'date')
+                                        value = date.today(), key = 'transaction_date')
 
-    add_expense = st.form_submit_button('Add Expense')
+    note = st.text_input('Note')
 
-if add_expense:
-    print('Transaction successfully added')
+    add_expense_button = st.form_submit_button('Add Expense')
+
+# Add an expense
+if add_expense_button:
+    formated_date = selected_date.strftime('%d %B')
+    add_expense(formated_date, note, selected_category, add_amount)
+    # print('Transaction successfully added')
     
 
 st.sidebar.header('Filters')

@@ -17,7 +17,7 @@ st.subheader(date.today().strftime('%B %Y'))
 col1, col2, col3 = st.columns(3)
 amount_spent, top_category, remaining_budget = backend.display_metrics()
 
-col1.metric('Amount Spent', f'${amount_spent:.2f}', border = True)
+col1.metric('Amount Spent', f'${amount_spent:.2f}', border = True) #:.2f ensures 2 decimal places rendered in an f string
 col2.metric('Remaining Budget', f'${remaining_budget:.2f}', border = True)
 col3.metric('Top Category', f'{top_category}', border = True)
 
@@ -39,23 +39,29 @@ with overview:
                        values = data, title = 'By Category')
     col4.plotly_chart(pie_chart)
 
-    bar_chart = px.bar(title = 'Daily Spending', x = [25, 26, 27, 28, 29, 30, 31], 
-                       y = [30, 12, 45, 25, 67, 11, 100], 
+    bar_chart_data = backend.daily_spendings()
+    bar_chart = px.bar(title = 'Daily Spending', x = [day for day in list(bar_chart_data.keys())], 
+                       y = [amount for amount in list(bar_chart_data.values())], 
                        labels = {'x' : 'Date', 'y' : 'Amount Spent($)'})
     col5.plotly_chart(bar_chart)
 
 
 with transactions:
-    st.write('Transactions')
+    pass
+    
 
 with trends:
     st.write('Trends')
 
+# Add table showing transactions for the month
+st.subheader('All Transactions')
+df = backend.sorted_transactions()
+st.dataframe(df, use_container_width = True, hide_index = True)
 
 
 # Design the Sidebar
 st.sidebar.header('Add an expense')
-with st.sidebar.form('Transaction'):
+with st.sidebar.form('Transaction', clear_on_submit = True):
     add_amount = st.number_input('Amount', min_value = 0.01, step = 0.01, key = 'amount')
     selected_category = st.selectbox('Category', CATEGORIES, key = 'category')
 
@@ -70,7 +76,7 @@ with st.sidebar.form('Transaction'):
 
 # Add an expense
 if add_expense_button:
-    formated_date = selected_date.strftime('%d %B')
+    formated_date = selected_date.strftime('%d %b')
     backend.add_expense(formated_date, note, selected_category, float(add_amount))
     st.rerun() # refresh the webpage
     # print('Transaction successfully added')
@@ -79,8 +85,9 @@ if add_expense_button:
 st.sidebar.header('Monthly Budget')
 current_budget = backend.get_budget()
 new_budget = st.sidebar.text_input('', value = f'{current_budget}', key = 'new_budget')
-if new_budget:
+if float(new_budget) != current_budget:
     backend.change_budget(new_budget)
+    st.rerun()
     
 
 # Filter by month or year

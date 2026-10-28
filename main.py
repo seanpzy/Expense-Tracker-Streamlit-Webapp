@@ -3,6 +3,7 @@ import pandas as pd
 import plotly.express as px
 from datetime import date
 import backend
+import transactions_backend as tb
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
           'July', 'August', 'September', 'October', 'November', 'December']
@@ -45,18 +46,38 @@ with overview:
                        labels = {'x' : 'Date', 'y' : 'Amount Spent($)'})
     col5.plotly_chart(bar_chart)
 
+    # Add table showing transactions for the month
+    st.subheader('All Transactions')
+    df = backend.sorted_transactions()
+    st.dataframe(df, use_container_width = True, hide_index = True)
+
 
 with transactions:
-    pass
+    with st.form('Filters', border = False):
+        col6, col7, col8 = st.columns(3)
+
+        with col6:
+            search_bar = st.text_input('', placeholder = 'Search notes', key = 'search')
+
+        with col7:
+            cat_filter = st.selectbox('', tuple(['All categories'] + CATEGORIES), key = 'filter_category')
+
+        with col8:
+            sort_by = st.selectbox('', ('Newest first', 'Oldest first'), key = 'filter_newest')
+            apply = st.form_submit_button('Apply filters')
+
     
+        
+    # Default table with all transactions
+    st.subheader('Transactions')
+    df = tb.change_filters(search_bar, cat_filter, sort_by)
+    st.write(f'{df.shape[0]} expenses . total ${df['Amount'].sum():.2f}')
+    st.dataframe(df, use_container_width = True, hide_index = True)
+
 
 with trends:
     st.write('Trends')
 
-# Add table showing transactions for the month
-st.subheader('All Transactions')
-df = backend.sorted_transactions()
-st.dataframe(df, use_container_width = True, hide_index = True)
 
 
 # Design the Sidebar

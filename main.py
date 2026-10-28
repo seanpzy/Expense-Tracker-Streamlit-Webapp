@@ -10,6 +10,17 @@ MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 
 CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others']
 
+# positions are the actual positioning of the items in the table and are hidden
+# hence they do not correspond to the actual index label of the row in the data frame
+def delete_from_table(df):
+    positions = list(st.session_state['trans_data_editor']['edited_rows'].keys())
+    index_to_delete = []
+    for position in positions:
+        index_to_delete.append(df.index[position]) # gets the actual index label for each the item in the position in dataframe
+    tb.delete_transaction(index_to_delete)
+    return
+        
+
 # Design the Main Page
 st.title('Monthly Expense Tracker')
 st.subheader(date.today().strftime('%B %Y'))
@@ -66,14 +77,26 @@ with transactions:
             sort_by = st.selectbox('', ('Newest first', 'Oldest first'), key = 'filter_newest')
             apply = st.form_submit_button('Apply filters')
 
-    
-        
-    # Default table with all transactions
+    # Displays a data editor. Allows for checkboxes to be added. Default values are the default dataframe values
     st.subheader('Transactions')
     df = tb.change_filters(search_bar, cat_filter, sort_by)
     st.write(f'{df.shape[0]} expenses . total ${df['Amount'].sum():.2f}')
-    st.dataframe(df, use_container_width = True, hide_index = True)
 
+    df['Selected'] = False # Create new 'Selected' column for df, set all values to False
+
+    df = df[['Selected', 'Date', 'Note', 'Category', 'Amount']] # rearrange columns so Selected is leftmost column
+    edited_df = st.data_editor(df, num_rows = 'fixed', 
+                        column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, # Transforms the Selected column into checkboxes
+                        hide_index = False, key = 'trans_data_editor')
+
+    # Add Delete selected button to delete selected transactions and a button to download transactions as PDF
+    col9, col10 = st.columns(2)
+
+    with col9:
+        delete = st.button(label = 'Delete Selected Transactions', on_click = delete_from_table, args = (df,))
+
+    with col10:
+        download = st.button(label = 'Download as PDF')
 
 with trends:
     st.write('Trends')

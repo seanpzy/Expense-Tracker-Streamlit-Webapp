@@ -24,4 +24,8 @@ def change_filters(notes, cat, newest):
 
     return df
         
-
+def delete_transaction(transactions):
+    df = pd.read_csv(TRANS_FILENAME)
+    df = df.drop(index = transactions)
+    df.to_csv(TRANS_FILENAME, index = False)
+    return

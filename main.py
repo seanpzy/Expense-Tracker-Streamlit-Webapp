@@ -4,6 +4,7 @@ import plotly.express as px
 from datetime import date
 import backend
 import transactions_backend as tb
+import trends_backend as trendsb
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
           'July', 'August', 'September', 'October', 'November', 'December']
@@ -99,7 +100,20 @@ with transactions:
         download = st.button(label = 'Download as PDF')
 
 with trends:
-    st.write('Trends')
+    quarterly, bianually, yearly = st.tabs(['3 Months', '6 Months', '12 Months'])
+
+    with quarterly:
+        months, values = trendsb.get_quarterly()
+        bar = px.bar(title = 'quarterly', x = months, y = values, labels = {'x': 'Month', 'y': '$'})
+        st.plotly_chart(bar)
+
+    with bianually:
+        months = []
+        values = []
+
+    with yearly:
+        months = []
+        values = []
 
 
 

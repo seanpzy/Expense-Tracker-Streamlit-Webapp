@@ -1,15 +1,27 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import csv
+from pathlib import Path
 from datetime import date
-import backend
+
+# own files
+import overview_backend as ob
 import transactions_backend as tb
 import trends_backend as trendsb
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
           'July', 'August', 'September', 'October', 'November', 'December']
 
-CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others']
+COLUMNS = ['Date', 'Note', 'Category', 'Amount']
+CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
+CURRENT_DAY = date.today().day
+CURRENT_MONTH = date.today().strftime('%B')
+CURRENT_YEAR  = date.today().year
+DATA_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'
+TRANS_FILENAME = f'{DATA_FOLDER}/Transactions.csv'
+BUDGET_FILENAME = f'{DATA_FOLDER}/Budget.txt'
+
 
 # positions are the actual positioning of the items in the table and are hidden
 # hence they do not correspond to the actual index label of the row in the data frame
@@ -28,16 +40,20 @@ st.subheader(date.today().strftime('%B %Y'))
 
 # Design the Spent this Month, Budget Left and Top Category metrics
 col1, col2, col3 = st.columns(3)
-amount_spent, top_category, remaining_budget = backend.display_metrics()
+amount_spent, top_category, remaining_budget = ob.display_metrics()
 
 col1.metric('Amount Spent', f'${amount_spent:.2f}', border = True) #:.2f ensures 2 decimal places rendered in an f string
 col2.metric('Remaining Budget', f'${remaining_budget:.2f}', border = True)
 col3.metric('Top Category', f'{top_category}', border = True)
 
 # Progress bar: Tracks how much of total budget has been used
-total_budget = backend.get_budget()
-spent = backend.display_metrics()[0]
-st.progress(value = (spent / total_budget), text = f'{((spent / total_budget)*100):.1f}% of budget used')
+try:
+    total_budget = ob.get_budget()
+    spent = ob.display_metrics()[0]
+    st.progress(value = (spent / total_budget), text = f'{((spent / total_budget)*100):.1f}% of budget used')
+
+except ZeroDivisionError:
+    st.progress(value = 0, text = f'0% of budget used')
 
 # Design Overview, Transactions and Trends tabs
 overview, transactions, trends = st.tabs(['Overview', 'Transactions', 'Trends'])
@@ -46,20 +62,20 @@ with overview:
     # Display expenses by category in a pie chart under overview tab
     col4, col5 = st.columns(2)
 
-    labels, data = backend.category_spendings()
+    labels, data = ob.category_spendings()
     pie_chart = px.pie(names = labels, 
                        values = data, title = 'By Category')
     col4.plotly_chart(pie_chart)
 
-    bar_chart_data = backend.daily_spendings()
+    bar_chart_data = ob.daily_spendings()
     bar_chart = px.bar(title = 'Daily Spending', x = [day for day in list(bar_chart_data.keys())], 
                        y = [amount for amount in list(bar_chart_data.values())], 
                        labels = {'x' : 'Date', 'y' : 'Amount Spent($)'})
     col5.plotly_chart(bar_chart)
 
     # Add table showing transactions for the month
-    st.subheader('All Transactions')
-    df = backend.sorted_transactions()
+    st.subheader('Transactions')
+    df = ob.sorted_transactions()
     st.dataframe(df, use_container_width = True, hide_index = True)
 
 
@@ -90,12 +106,12 @@ with transactions:
                         hide_index = False, key = 'trans_data_editor')
 
     # Add Delete selected button to delete selected transactions and a button to download transactions as PDF
-    col9, col10, col11, col12 = st.columns(4)
+    col9, col10 = st.columns(2)
 
     with col9:
         delete = st.button(label = 'Delete Selected Transactions', on_click = delete_from_table, args = (df,))
 
-    with col12:
+    with col10:
         download = st.button(label = 'Download as PDF')
 
 with trends:
@@ -153,26 +169,18 @@ with st.sidebar.form('Transaction', clear_on_submit = True):
 # Add an expense
 if add_expense_button:
     formated_date = selected_date.strftime('%d %b')
-    backend.add_expense(formated_date, note, selected_category, float(add_amount))
+    ob.add_expense(formated_date, note, selected_category, float(add_amount))
     st.rerun() # refresh the webpage
     # print('Transaction successfully added')
 
 # Change budget
 st.sidebar.header('Monthly Budget')
-current_budget = backend.get_budget()
+current_budget = ob.get_budget()
 new_budget = st.sidebar.text_input('', value = f'{current_budget}', key = 'new_budget')
 if float(new_budget) != current_budget:
-    backend.change_budget(new_budget)
+    ob.change_budget(new_budget)
     st.rerun()
     
-
-# Filter by month or year
-st.sidebar.header('Filters')
-st.sidebar.selectbox('Month', tuple(month for month in MONTHS), key = 'month')
-
-# programme limited to only being able to display 2 years of monthly budget information
-st.sidebar.selectbox('Year', (current_year, current_year-1), key = 'year') 
-
 
 
 st.session_state

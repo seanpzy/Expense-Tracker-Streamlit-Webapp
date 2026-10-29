@@ -47,7 +47,7 @@ def display_metrics():
     grouped_df = df.groupby('Category')['Amount'].sum()
     top_category = grouped_df.idxmax()
     remaining_budget = round(float(get_budget()) - float(spendings), 2)
-    return (spendings, top_category, remaining_budget)
+    return (float(spendings), top_category, remaining_budget)
 
 # Returns total spendings for each category
 def category_spendings():

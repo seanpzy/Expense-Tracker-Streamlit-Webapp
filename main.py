@@ -35,10 +35,9 @@ col2.metric('Remaining Budget', f'${remaining_budget:.2f}', border = True)
 col3.metric('Top Category', f'{top_category}', border = True)
 
 # Progress bar: Tracks how much of total budget has been used
-st.subheader('Budget Usage')
-total_budget = 1000
-spent = 200
-st.progress(spent / total_budget)
+total_budget = backend.get_budget()
+spent = backend.display_metrics()[0]
+st.progress(value = (spent / total_budget), text = f'{((spent / total_budget)*100):.1f}% of budget used')
 
 # Design Overview, Transactions and Trends tabs
 overview, transactions, trends = st.tabs(['Overview', 'Transactions', 'Trends'])
@@ -91,30 +90,49 @@ with transactions:
                         hide_index = False, key = 'trans_data_editor')
 
     # Add Delete selected button to delete selected transactions and a button to download transactions as PDF
-    col9, col10 = st.columns(2)
+    col9, col10, col11, col12 = st.columns(4)
 
     with col9:
         delete = st.button(label = 'Delete Selected Transactions', on_click = delete_from_table, args = (df,))
 
-    with col10:
+    with col12:
         download = st.button(label = 'Download as PDF')
 
 with trends:
-    quarterly, bianually, yearly = st.tabs(['3 Months', '6 Months', '12 Months'])
+    quarterly, semiannually, anually = st.tabs(['3 Months', '6 Months', '12 Months'])
 
     with quarterly:
         months, values = trendsb.get_quarterly()
-        bar = px.bar(title = 'quarterly', x = months, y = values, labels = {'x': 'Month', 'y': '$'})
+        bar = px.bar(title = 'Quarterly', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
-    with bianually:
-        months = []
-        values = []
+        cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_quarter', options = CATEGORIES, width = 300)
 
-    with yearly:
-        months = []
-        values = []
+        x_axis, y_axis = trendsb.get_quarterly_cat(cat_select)
+        line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
+        st.plotly_chart(line)
 
+    with semiannually:
+        months, values = trendsb.get_semiannually()
+        bar = px.bar(title = 'Semiannually', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
+        st.plotly_chart(bar)
+
+        cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_semi', options = CATEGORIES, width = 300)
+
+        x_axis, y_axis = trendsb.get_semiannual_cat(cat_select)
+        line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
+        st.plotly_chart(line)
+
+    with anually:
+        months, values = trendsb.get_annually()
+        bar = px.bar(title = 'Annually', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
+        st.plotly_chart(bar)
+
+        cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_annual', options = CATEGORIES, width = 300)
+
+        x_axis, y_axis = trendsb.get_annual_cat(cat_select)
+        line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
+        st.plotly_chart(line)
 
 
 # Design the Sidebar

@@ -1,61 +1,192 @@
 import pandas as pd
 from datetime import date
+from dateutil.relativedelta import relativedelta
 import csv
 import os
+
 COLUMNS = ['Date', 'Note', 'Category', 'Amount']
 CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others']
+CURRENT_DAY = date.today().day
 CURRENT_MONTH = date.today().strftime('%B %Y')
 CURRENT_YEAR  = date.today().year
-TRANS_FILENAME = f'{CURRENT_MONTH}.csv'
-BUDGET_FILENAME = f'{CURRENT_MONTH} Budget.txt'
+
 
 # calculate total spendings in a particular month of a particular year
-def calc_monthly_spendings(month, year):
-    df = pd.read_csv(f'{month} {year}.csv')
+def calc_monthly_spendings(filename):
+    df = pd.read_csv(f'{filename}.csv')
     # even if datframe is empty, pandas will return 0. Calculations on an empty dataframe will not cause an error
     result = round(float(df['Amount'].sum()), 2) 
+    return result
+
+def calc_monthly_cat_spendings(month, year, cat):
+    df = pd.read_csv(f'{month} {year}.csv')
+    result = df.loc[df['Category'] == cat]
+    result = round(float(result['Amount'].sum()), 2)
     return result
 
 # calculates total spending for each month for 3 months
 # returns 2 lists: 
 # 1 containing this month and the previous 2 months, and another list with their corresponding total spendings for each month
 def get_quarterly():
-    months = []
+    all_months = []
+    today = date.today()
     for i in range(3):
-        try:
-            months.append(date(date.today().year, date.today().month - i, date.today().day).strftime('%B'))
+        month = (today - relativedelta(months = i)).strftime('%B %Y')
+        
+        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        if month[-4::1] == str(CURRENT_YEAR):
+            all_months.append(month)
 
-        # handles error if we get a negative number when subtracting from the month. e.g January subtract 1
-        except ValueError:
-            break
-
-    # reverse order so latest month shows up as the last item in the list, allowing it to be displayed as the right most barchart in trends tab
-    months = months[::-1]
+    all_months = all_months[::-1]
     result = []
 
-    for month in months:
-        # check if transactions and budget files exist for that particular month
-        # creates them if they do not
-        if not os.path.exists(f'{month} {date.today().year}.csv'):
-            with open(f'{month} {date.today().year}.csv', 'w') as f1:
+    for month in all_months:
+        if not os.path.exists(f'{month}.csv'):
+            with open(f'{month}.csv', 'w') as f1:
                 csv_file = csv.writer(f1)
                 csv_file.writerow(COLUMNS)
 
-        if not os.path.exists(f'{month} {date.today().year} Budget.txt'):
-            with open(BUDGET_FILENAME, 'w') as f2:
-             f2.write('0.0')
+        if not os.path.exists(f'{month} Budget.txt'):
+            with open(f'{month} Budget.txt', 'w') as f2:
+                f2.write('0.0')
 
-        amount = calc_monthly_spendings(month, date.today().year)
+        amount = calc_monthly_spendings(month)
         result.append(amount)
 
-    return (months, result)
+    new_months = [i.split(' ')[0] for i in all_months]
+    return (new_months, result)
+
+def get_semiannually():
+    all_months = []
+    today = date.today()
+    for i in range(6):
+        month = (today - relativedelta(months = i)).strftime('%B %Y')
+
+        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        if month[-4::1] == str(CURRENT_YEAR):
+            all_months.append(month)
+
+    all_months = all_months[::-1]
+    
+    result = []
+
+    for month in all_months:
+        if not os.path.exists(f'{month}.csv'):
+            with open(f'{month}.csv', 'w') as f1:
+                csv_file = csv.writer(f1)
+                csv_file.writerow(COLUMNS)
+
+        if not os.path.exists(f'{month} Budget.txt'):
+            with open(f'{month} Budget.txt', 'w') as f2:
+                f2.write('0.0')
+
+        amount = calc_monthly_spendings(month)
+        result.append(amount)
+
+    new_months = [i.split(' ')[0] for i in all_months]
+    return (new_months, result)
+
+def get_annually():
+    all_months = []
+    today = date.today()
+    for i in range(12):
+        month = (today - relativedelta(months = i)).strftime('%B %Y')
+
+        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        if month[-4::1] == str(CURRENT_YEAR):
+            all_months.append(month)
+
+    all_months = all_months[::-1]
+    
+    result = []
+
+    for month in all_months:
+        if not os.path.exists(f'{month}.csv'):
+            with open(f'{month}.csv', 'w') as f1:
+                csv_file = csv.writer(f1)
+                csv_file.writerow(COLUMNS)
+
+        if not os.path.exists(f'{month} Budget.txt'):
+            with open(f'{month} Budget.txt', 'w') as f2:
+                f2.write('0.0')
+
+        amount = calc_monthly_spendings(month)
+        result.append(amount)
+
+    # extracts only the month name from each item in all_months
+    new_months = [i.split(' ')[0] for i in all_months]
+    return (new_months, result)
+
+def get_quarterly_cat(cat):
+    all_months = []
+    today = date.today()
+    for i in range(3):
+        month = (today - relativedelta(months = i)).strftime('%B %Y')
+
+        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        if month[-4::1] == str(CURRENT_YEAR):
+            all_months.append(month)
+
+    all_months = all_months[::-1]
+    result = []
+
+    # get total amount spent on a particular category for that month
+    for month in all_months:
+        df = pd.read_csv(f'{month}.csv')
+        amount = df.loc[df['Category'] == cat]['Amount'].sum()
+        rounded_amount = round(float(amount), 2)
+        result.append(rounded_amount)
+
+    new_months = [i.split(' ')[0] for i in all_months]
+    return (new_months, result)
 
 
+def get_semiannual_cat(cat):
+    all_months = []
+    today = date.today()
+    for i in range(6):
+        month = (today - relativedelta(months = i)).strftime('%B %Y')
 
-        
+        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        if month[-4::1] == str(CURRENT_YEAR):
+            all_months.append(month)
 
+    all_months = all_months[::-1]
+    result = []
 
+    # get total amount spent on a particular category for that month
+    for month in all_months:
+        df = pd.read_csv(f'{month}.csv')
+        amount = df.loc[df['Category'] == cat]['Amount'].sum()
+        rounded_amount = round(float(amount), 2)
+        result.append(rounded_amount)
 
+    new_months = [i.split(' ')[0] for i in all_months]
+    return (new_months, result)
+    
+
+def get_annual_cat(cat):
+    all_months = []
+    today = date.today()
+    for i in range(12):
+        month = (today - relativedelta(months = i)).strftime('%B %Y')
+
+        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        if month[-4::1] == str(CURRENT_YEAR):
+            all_months.append(month)
+
+    all_months = all_months[::-1]
+    result = []
+
+    # get total amount spent on a particular category for that month
+    for month in all_months:
+        df = pd.read_csv(f'{month}.csv')
+        amount = df.loc[df['Category'] == cat]['Amount'].sum()
+        rounded_amount = round(float(amount), 2)
+        result.append(rounded_amount)
+
+    new_months = [i.split(' ')[0] for i in all_months]
+    return (new_months, result)
 
 
 if __name__ == '__main__':

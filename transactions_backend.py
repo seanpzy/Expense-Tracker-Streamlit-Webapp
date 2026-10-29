@@ -1,13 +1,18 @@
 import pandas as pd
 from datetime import date
-import os
-import csv
-COLUMNS = ['Date', 'Note', 'Category', 'Amount']
-CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Others']
-CURRENT_MONTH = date.today().strftime('%B %Y')
-TRANS_FILENAME = f'{CURRENT_MONTH}.csv'
-BUDGET_FILENAME = f'{CURRENT_MONTH} Budget.txt'
 
+COLUMNS = ['Date', 'Note', 'Category', 'Amount']
+CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
+CURRENT_DAY = date.today().day
+CURRENT_MONTH = date.today().strftime('%B')
+CURRENT_YEAR  = date.today().strftime('%Y')
+DATA_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'
+TRANS_FILENAME = f'{DATA_FOLDER}/Transactions.csv'
+BUDGET_FILENAME = f'{DATA_FOLDER}/Budget.txt'
+
+
+# creates dataframe from data in Transactions.csv and filters it according to the filter user entered in transactions tab
+# passes filtered dataframe to transactions tab in main
 def change_filters(notes, cat, newest):
     df = pd.read_csv(TRANS_FILENAME)
     if cat != 'All categories':
@@ -23,7 +28,8 @@ def change_filters(notes, cat, newest):
         df = df.sort_values(by = 'Date', ascending = True)
 
     return df
-        
+
+# deletes transactions the user checked in the data editor in transactions tab from Transactions.csv
 def delete_transaction(transactions):
     df = pd.read_csv(TRANS_FILENAME)
     df = df.drop(index = transactions)

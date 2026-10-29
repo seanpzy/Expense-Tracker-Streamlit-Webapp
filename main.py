@@ -10,21 +10,18 @@ import overview_backend as ob
 import transactions_backend as tb
 import trends_backend as trendsb
 
-MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
-          'July', 'August', 'September', 'October', 'November', 'December']
-
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 COLUMNS = ['Date', 'Note', 'Category', 'Amount']
 CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
 CURRENT_DAY = date.today().day
 CURRENT_MONTH = date.today().strftime('%B')
-CURRENT_YEAR  = date.today().year
+CURRENT_YEAR  = date.today().strftime('%Y')
 DATA_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'
 TRANS_FILENAME = f'{DATA_FOLDER}/Transactions.csv'
 BUDGET_FILENAME = f'{DATA_FOLDER}/Budget.txt'
 
 
-# positions are the actual positioning of the items in the table and are hidden
-# hence they do not correspond to the actual index label of the row in the data frame
+# delete checked transactions in the data editor under transactions tab
 def delete_from_table(df):
     positions = list(st.session_state['trans_data_editor']['edited_rows'].keys())
     index_to_delete = []
@@ -32,11 +29,14 @@ def delete_from_table(df):
         index_to_delete.append(df.index[position]) # gets the actual index label for each the item in the position in dataframe
     tb.delete_transaction(index_to_delete)
     return
-        
+# positions are the actual positioning of the items in the table and are hidden
+# hence they do not correspond to the actual index label of the row in the data frame    
 
-# Design the Main Page
+
+# Main Page
 st.title('Monthly Expense Tracker')
 st.subheader(date.today().strftime('%B %Y'))
+
 
 # Design the Spent this Month, Budget Left and Top Category metrics
 col1, col2, col3 = st.columns(3)
@@ -45,6 +45,7 @@ amount_spent, top_category, remaining_budget = ob.display_metrics()
 col1.metric('Amount Spent', f'${amount_spent:.2f}', border = True) #:.2f ensures 2 decimal places rendered in an f string
 col2.metric('Remaining Budget', f'${remaining_budget:.2f}', border = True)
 col3.metric('Top Category', f'{top_category}', border = True)
+
 
 # Progress bar: Tracks how much of total budget has been used
 try:
@@ -55,45 +56,56 @@ try:
 except ZeroDivisionError:
     st.progress(value = 0, text = f'0% of budget used')
 
+
 # Design Overview, Transactions and Trends tabs
 overview, transactions, trends = st.tabs(['Overview', 'Transactions', 'Trends'])
 
+
+# Overview tab
 with overview:
-    # Display expenses by category in a pie chart under overview tab
+    # Display expenses by category in a pie chart and expenses in the past 7 days in a bar chart
     col4, col5 = st.columns(2)
 
+    # pie chart
     labels, data = ob.category_spendings()
     pie_chart = px.pie(names = labels, 
                        values = data, title = 'By Category')
     col4.plotly_chart(pie_chart)
 
+    # bar chart
     bar_chart_data = ob.daily_spendings()
     bar_chart = px.bar(title = 'Daily Spending', x = [day for day in list(bar_chart_data.keys())], 
                        y = [amount for amount in list(bar_chart_data.values())], 
                        labels = {'x' : 'Date', 'y' : 'Amount Spent($)'})
     col5.plotly_chart(bar_chart)
 
-    # Add table showing transactions for the month
+    # Add table (data frame) showing transactions for the month
     st.subheader('Transactions')
     df = ob.sorted_transactions()
     st.dataframe(df, use_container_width = True, hide_index = True)
 
 
+# Transactions tab
 with transactions:
+    # create form to apply filters on the transactions
     with st.form('Filters', border = False):
         col6, col7, col8 = st.columns(3)
 
+        # add text input to filter by Notes
         with col6:
             search_bar = st.text_input('', placeholder = 'Search notes', key = 'search')
 
+        # add selectbox to filter by Category
         with col7:
             cat_filter = st.selectbox('', tuple(['All categories'] + CATEGORIES), key = 'filter_category')
 
+        # add select box to filter by date
         with col8:
             sort_by = st.selectbox('', ('Newest first', 'Oldest first'), key = 'filter_newest')
             apply = st.form_submit_button('Apply filters')
 
-    # Displays a data editor. Allows for checkboxes to be added. Default values are the default dataframe values
+
+    # Display transactions in a data editor . Allows for checkboxes to be added. Default values are the default dataframe values
     st.subheader('Transactions')
     df = tb.change_filters(search_bar, cat_filter, sort_by)
     st.write(f'{df.shape[0]} expenses . total ${df['Amount'].sum():.2f}')
@@ -105,68 +117,91 @@ with transactions:
                         column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, # Transforms the Selected column into checkboxes
                         hide_index = False, key = 'trans_data_editor')
 
-    # Add Delete selected button to delete selected transactions and a button to download transactions as PDF
-    col9, col10 = st.columns(2)
+    # Add Delete selected button to delete selected transactions
+    col9 = st.columns(1)[0] #st.columns returns 2 things
 
     with col9:
         delete = st.button(label = 'Delete Selected Transactions', on_click = delete_from_table, args = (df,))
 
-    with col10:
-        download = st.button(label = 'Download as PDF')
-
+# Trends tab
 with trends:
+    # Create 3 tabs to display expenses for the past 3 months, 6 months and 12 months of the current year
+    # Each tab displays a bar graph comparing expenses over the months and a line graph comparing expenses by category over the mnths
     quarterly, semiannually, anually = st.tabs(['3 Months', '6 Months', '12 Months'])
 
+    # Create 3 months tab
     with quarterly:
+
+        # bar graph
         months, values = trendsb.get_quarterly()
         bar = px.bar(title = 'Quarterly', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
+        # select box to select category
         cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_quarter', options = CATEGORIES, width = 300)
 
+        # line graph
         x_axis, y_axis = trendsb.get_quarterly_cat(cat_select)
         line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
         st.plotly_chart(line)
 
+    # create 6 months tab
     with semiannually:
+
+        # bar graph
         months, values = trendsb.get_semiannually()
         bar = px.bar(title = 'Semiannually', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
+        # select box to select category
         cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_semi', options = CATEGORIES, width = 300)
 
+        # line graph
         x_axis, y_axis = trendsb.get_semiannual_cat(cat_select)
         line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
         st.plotly_chart(line)
 
+    # create 12 month tab
     with anually:
+
+        #bar graph
         months, values = trendsb.get_annually()
         bar = px.bar(title = 'Annually', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
+        # select box to select category 
         cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_annual', options = CATEGORIES, width = 300)
 
+        # line graph
         x_axis, y_axis = trendsb.get_annual_cat(cat_select)
         line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
         st.plotly_chart(line)
 
 
-# Design the Sidebar
+# Sidebar
 st.sidebar.header('Add an expense')
+
+# create form to add an expense
 with st.sidebar.form('Transaction', clear_on_submit = True):
+    # number input to add an expense amount
     add_amount = st.number_input('Amount', min_value = 0.01, step = 0.01, key = 'amount')
+
+    # select box to select category
     selected_category = st.selectbox('Category', CATEGORIES, key = 'category')
 
+    # select date of expense
     current_year = date.today().year
     selected_date = st.date_input('Date', min_value = date(current_year, date.today().month, 1), 
                                         max_value = date(current_year, 12, 31), 
                                         value = date.today(), key = 'transaction_date')
-
+    
+    # text input to add a note about the expense
     note = st.text_input('Note')
 
+    # create add expense button
     add_expense_button = st.form_submit_button('Add Expense')
 
-# Add an expense
+# Add an expense when add expense button is clicked
 if add_expense_button:
     formated_date = selected_date.strftime('%d %b')
     ob.add_expense(formated_date, note, selected_category, float(add_amount))
@@ -176,6 +211,7 @@ if add_expense_button:
 # Change budget
 st.sidebar.header('Monthly Budget')
 current_budget = ob.get_budget()
+
 new_budget = st.sidebar.text_input('', value = f'{current_budget}', key = 'new_budget')
 if float(new_budget) != current_budget:
     ob.change_budget(new_budget)

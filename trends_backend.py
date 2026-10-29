@@ -9,7 +9,7 @@ COLUMNS = ['Date', 'Note', 'Category', 'Amount']
 CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
 CURRENT_DAY = date.today().day
 CURRENT_MONTH = date.today().strftime('%B')
-CURRENT_YEAR  = date.today().year
+CURRENT_YEAR  = date.today().strftime('%Y')
 
 CURRENT_YEAR_FOLDER = f'{CURRENT_YEAR} Data' # folder that holds the data for current year
 CURRENT_MONTH_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'# folder that holds the data for the current month of the current year
@@ -24,22 +24,17 @@ def calc_monthly_spendings(filename):
     result = round(float(df['Amount'].sum()), 2) 
     return result
 
-# def calc_monthly_cat_spendings(month, cat):
-#     df = pd.read_csv(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv')
-#     result = df.loc[df['Category'] == cat]
-#     result = round(float(result['Amount'].sum()), 2)
-#     return result
 
-# calculates total spending for each month for 3 months
-# returns 2 lists: 
-# 1 containing this month and the previous 2 months, and another list with their corresponding total spendings for each month
+# calculates total spending for each month for the past 3 months of the year 
+# returns a list of months and another list with the total spendings for each month
+# returns to 3 months tab under trends tab to display bar chart 
 def get_quarterly():
     all_months = []
     today = date.today()
     for i in range(3):
-        month = (today - relativedelta(months = i)).strftime('%B %Y')
+        month = (today - relativedelta(months = i)).strftime('%B %Y') # gets this month and the previous 2 months
         
-        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        # Only append months of the same year. 
         if month[-4::1] == str(CURRENT_YEAR):
             all_months.append(month)
 
@@ -49,32 +44,22 @@ def get_quarterly():
     result = []
 
     for month in all_months:
-        if not Path(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv').is_file():
-            # create folder for that month
-            new_month_folder = Path(f'{CURRENT_YEAR} Data/{month}')
-            new_month_folder.mkdir(parents = True, exist_ok = True) 
-
-            # create transaction and budget files for that month
-            # if transactions file did not exist, means budget file also did not
-            with open(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv', 'w') as f1:
-                csv_file = csv.writer(f1)
-                csv_file.writerow(COLUMNS)
-
-            with open(f'{CURRENT_YEAR_FOLDER}/{month}/Budget.txt', 'w') as f2:
-                f2.write('0.0')    
-
         amount = calc_monthly_spendings(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv')
         result.append(amount)
 
     return (all_months, result)
 
+
+# calculates total spending for each month for the past 6 months of the current year
+# returns a list of months and another list with the total spendings for each month
+# returns to 6 months tab under trends tab to display bar chart 
 def get_semiannually():
     all_months = []
     today = date.today()
     for i in range(6):
         month = (today - relativedelta(months = i)).strftime('%B %Y')
         
-        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        # Only append months of the same year.
         if month[-4::1] == str(CURRENT_YEAR):
             all_months.append(month)
 
@@ -83,33 +68,23 @@ def get_semiannually():
     all_months = all_months[::-1]
     result = []
 
-    for month in all_months:
-        if not Path(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv').is_file():
-            # create folder for that month
-            new_month_folder = Path(f'{CURRENT_YEAR} Data/{month}')
-            new_month_folder.mkdir(parents = True, exist_ok = True) 
-
-            # create transaction and budget files for that month
-            # if transactions file did not exist, means budget file also did not
-            with open(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv', 'w') as f1:
-                csv_file = csv.writer(f1)
-                csv_file.writerow(COLUMNS)
-
-            with open(f'{CURRENT_YEAR_FOLDER}/{month}/Budget.txt', 'w') as f2:
-                f2.write('0.0')    
-
+    for month in all_months:   
         amount = calc_monthly_spendings(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv')
         result.append(amount)
 
     return (all_months, result)
 
+
+# calculates total spending for each month for the past 12 months of the current year 
+# returns a list of months and another list with the total spendings for each month
+# returns to 12 months tab under trends tab to display bar chart 
 def get_annually():
     all_months = []
     today = date.today()
     for i in range(12):
         month = (today - relativedelta(months = i)).strftime('%B %Y')
         
-        # Only append months of the same year. Previous year data will be converted to a PDF summary before being deleted at the start of a new year
+        # Only append months of the same year. 
         if month[-4::1] == str(CURRENT_YEAR):
             all_months.append(month)
 
@@ -119,25 +94,15 @@ def get_annually():
     result = []
 
     for month in all_months:
-        if not Path(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv').is_file():
-            # create folder for that month
-            new_month_folder = Path(f'{CURRENT_YEAR} Data/{month}')
-            new_month_folder.mkdir(parents = True, exist_ok = True) 
-
-            # create transaction and budget files for that month
-            # if transactions file did not exist, means budget file also did not
-            with open(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv', 'w') as f1:
-                csv_file = csv.writer(f1)
-                csv_file.writerow(COLUMNS)
-
-            with open(f'{CURRENT_YEAR_FOLDER}/{month}/Budget.txt', 'w') as f2:
-                f2.write('0.0')    
-
         amount = calc_monthly_spendings(f'{CURRENT_YEAR_FOLDER}/{month}/Transactions.csv')
         result.append(amount)
 
     return (all_months, result)
 
+
+# calculates total spending for category user selected for each month for the past 3 months of the current year 
+# returns a list of months and another list with the total spendings for each month
+# returns to 3 months tab under trends tab to display line chart 
 def get_quarterly_cat(cat):
     all_months = []
     today = date.today()
@@ -163,6 +128,9 @@ def get_quarterly_cat(cat):
     return (all_months, result)
 
 
+# calculates total spending for category user selected for each month for the past 6 months of the current year 
+# returns a list of months and another list with the total spendings for each month
+# returns to 6 months tab under trends tab to display line chart 
 def get_semiannual_cat(cat):
     all_months = []
     today = date.today()
@@ -188,6 +156,9 @@ def get_semiannual_cat(cat):
     return (all_months, result)
     
 
+# calculates total spending for category user selected for each month for the past 12 months of the current year 
+# returns a list of months and another list with the total spendings for each month
+# returns to 12 months tab under trends tab to display line chart 
 def get_annual_cat(cat):
     all_months = []
     today = date.today()

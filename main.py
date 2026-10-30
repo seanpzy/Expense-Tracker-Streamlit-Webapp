@@ -1,8 +1,5 @@
 import streamlit as st
-import pandas as pd
 import plotly.express as px
-import csv
-from pathlib import Path
 from datetime import date
 
 # own files
@@ -10,16 +7,8 @@ import overview_backend as ob
 import transactions_backend as tb
 import trends_backend as trendsb
 
-MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-COLUMNS = ['Date', 'Note', 'Category', 'Amount']
-CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
-CURRENT_DAY = date.today().day
-CURRENT_MONTH = date.today().strftime('%B')
-CURRENT_YEAR  = date.today().strftime('%Y')
-DATA_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'
-TRANS_FILENAME = f'{DATA_FOLDER}/Transactions.csv'
-BUDGET_FILENAME = f'{DATA_FOLDER}/Budget.txt'
 
+CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
 
 # delete checked transactions in the data editor under transactions tab
 def delete_from_table(df):
@@ -53,8 +42,13 @@ try:
     spent = ob.display_metrics()[0]
     st.progress(value = (spent / total_budget), text = f'{((spent / total_budget)*100):.1f}% of budget used')
 
+# handles error when value of total_budget is 0. Happens when user loads programme for the first time or user has not enetered a budget before
 except ZeroDivisionError:
     st.progress(value = 0, text = f'0% of budget used')
+
+# handles error when spent > total_budget. st progress bar only accepts values between 0 and 1
+except ValueError:
+    st.progress(value = 100, text = f'100% of budget used. Warning: Budget has been fully used or exceeded!')
 
 
 # Design Overview, Transactions and Trends tabs
@@ -113,9 +107,13 @@ with transactions:
     df['Selected'] = False # Create new 'Selected' column for df, set all values to False
 
     df = df[['Selected', 'Date', 'Note', 'Category', 'Amount']] # rearrange columns so Selected is leftmost column
+
+    # Converts dataframe into a streamlit data editor. 
+    # Transforms the Selected column into checkboxes
+    # disabled means these columns cannot be edited. Only Selected column can be edited i.e checkboxes for user to select
     edited_df = st.data_editor(df, num_rows = 'fixed', 
-                        column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, # Transforms the Selected column into checkboxes
-                        hide_index = False, key = 'trans_data_editor')
+                        column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, 
+                        hide_index = False, disabled = ['Date', 'Note', 'Category', 'Amount'], key = 'trans_data_editor')
 
     # Add Delete selected button to delete selected transactions
     col9 = st.columns(1)[0] #st.columns returns 2 things
@@ -133,7 +131,7 @@ with trends:
     with quarterly:
 
         # bar graph
-        months, values = trendsb.get_quarterly()
+        months, values = trendsb.get_spending_history(3)
         bar = px.bar(title = 'Quarterly', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
@@ -141,7 +139,7 @@ with trends:
         cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_quarter', options = CATEGORIES, width = 300)
 
         # line graph
-        x_axis, y_axis = trendsb.get_quarterly_cat(cat_select)
+        x_axis, y_axis = trendsb.get_cat_history(cat_select, 3)
         line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
         st.plotly_chart(line)
 
@@ -149,7 +147,7 @@ with trends:
     with semiannually:
 
         # bar graph
-        months, values = trendsb.get_semiannually()
+        months, values = trendsb.get_spending_history(6)
         bar = px.bar(title = 'Semiannually', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
@@ -157,7 +155,7 @@ with trends:
         cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_semi', options = CATEGORIES, width = 300)
 
         # line graph
-        x_axis, y_axis = trendsb.get_semiannual_cat(cat_select)
+        x_axis, y_axis = trendsb.get_cat_history(cat_select, 6)
         line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
         st.plotly_chart(line)
 
@@ -165,7 +163,7 @@ with trends:
     with anually:
 
         #bar graph
-        months, values = trendsb.get_annually()
+        months, values = trendsb.get_spending_history(12)
         bar = px.bar(title = 'Annually', x = months, y = values, labels = {'x': 'Month', 'y': 'Amount ($)'})
         st.plotly_chart(bar)
 
@@ -173,7 +171,7 @@ with trends:
         cat_select = st.selectbox(label = 'Filter by Category', key = 'cat_select_annual', options = CATEGORIES, width = 300)
 
         # line graph
-        x_axis, y_axis = trendsb.get_annual_cat(cat_select)
+        x_axis, y_axis = trendsb.get_cat_history(cat_select, 12)
         line = px.line(title = f'{cat_select}', x = x_axis, y = y_axis, labels = {'x':'Month', 'y':'Amount ($)'})
         st.plotly_chart(line)
 
@@ -192,7 +190,7 @@ with st.sidebar.form('Transaction', clear_on_submit = True):
     # select date of expense
     current_year = date.today().year
     selected_date = st.date_input('Date', min_value = date(current_year, date.today().month, 1), 
-                                        max_value = date(current_year, 12, 31), 
+                                        max_value = date(current_year, date.today().month, 31), 
                                         value = date.today(), key = 'transaction_date')
     
     # text input to add a note about the expense
@@ -209,14 +207,14 @@ if add_expense_button:
     # print('Transaction successfully added')
 
 # Change budget
-st.sidebar.header('Monthly Budget')
+st.sidebar.header('Set Monthly Budget')
 current_budget = ob.get_budget()
 
-new_budget = st.sidebar.text_input('', value = f'{current_budget}', key = 'new_budget')
+new_budget = st.sidebar.number_input(f'Current budget: ${current_budget}', value = current_budget, 
+                                     min_value = 0.00, step = 0.01, key = 'new_budget')
 if float(new_budget) != current_budget:
-    ob.change_budget(new_budget)
+    ob.change_budget(str(new_budget))
     st.rerun()
+
     
-
-
-st.session_state
+#st.session_state

@@ -5,8 +5,6 @@ import csv
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 COLUMNS = ['Date', 'Note', 'Category', 'Amount']
-CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
-CURRENT_DAY = date.today().day
 CURRENT_MONTH = date.today().strftime('%B')
 CURRENT_YEAR  = date.today().strftime('%Y')
 DATA_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'
@@ -63,12 +61,19 @@ def add_expense(transaction_date, note, category, amount):
 # passes it to overview tab in main to display 3 metrics
 def display_metrics():
     df = pd.read_csv(TRANS_FILENAME)
-    if df.empty:
+    set_budget = get_budget()
+
+    if df.empty and set_budget == 0.0:
         return (0, 0, 0)
+
+    elif df.empty and set_budget != 0.0:
+        return (0, 0, set_budget)
+    
     spendings = df['Amount'].sum()
     grouped_df = df.groupby('Category')['Amount'].sum()
     top_category = grouped_df.idxmax()
-    remaining_budget = round(float(get_budget()) - float(spendings), 2)
+    remaining_budget = round(float(set_budget) - float(spendings), 2)
+    
     return (float(spendings), top_category, remaining_budget)
 
 

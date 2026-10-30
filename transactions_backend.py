@@ -1,14 +1,10 @@
 import pandas as pd
 from datetime import date
 
-COLUMNS = ['Date', 'Note', 'Category', 'Amount']
-CATEGORIES = ['Food', 'Transport', 'Clothing', 'Bills', 'Shopping', 'Groceries', 'Insurance', 'Investments', 'Others']
-CURRENT_DAY = date.today().day
 CURRENT_MONTH = date.today().strftime('%B')
 CURRENT_YEAR  = date.today().strftime('%Y')
 DATA_FOLDER = f'{CURRENT_YEAR} Data/{CURRENT_MONTH}'
 TRANS_FILENAME = f'{DATA_FOLDER}/Transactions.csv'
-BUDGET_FILENAME = f'{DATA_FOLDER}/Budget.txt'
 
 
 # creates dataframe from data in Transactions.csv and filters it according to the filter user entered in transactions tab
@@ -19,7 +15,7 @@ def change_filters(notes, cat, newest):
         df = df.loc[df['Category'] == cat]
 
     if notes != '':
-     df = df.loc[df['Note'].str.contains(notes, case = False)]
+     df = df.loc[df['Note'].str.contains(notes, case = False, na = 'Empty')]
 
     if newest == 'Newest first':
         df = df.sort_values(by = 'Date', ascending = False)
